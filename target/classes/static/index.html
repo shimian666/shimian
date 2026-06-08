@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品管理系统</title>
+    <style>
+        /* ==========================================
+           全局样式
+           ========================================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* ========== 顶部导航栏 ========== */
+        .navbar {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: #fff;
+            padding: 0 30px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar .brand {
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 14px;
+        }
+        .navbar .user-info .role-badge {
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .role-badge.admin { background: #e74c3c; color: #fff; }
+        .role-badge.user  { background: #2ecc71; color: #fff; }
+        .navbar .btn-logout {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 6px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        .navbar .btn-logout:hover { background: rgba(255,255,255,0.25); }
+
+        /* ========== 左侧导航面板 ========== */
+        .main-layout {
+            display: flex;
+            min-height: calc(100vh - 60px);
+        }
+        .sidebar {
+            width: 220px;
+            background: #fff;
+            border-right: 1px solid #e8e8e8;
+            padding: 20px 0;
+            flex-shrink: 0;
+        }
+        .sidebar .menu-item {
+            padding: 14px 25px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #555;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        .sidebar .menu-item:hover {
+            background: #f5f5ff;
+            color: #302b63;
+        }
+        .sidebar .menu-item.active {
+            background: #f0edff;
+            color: #302b63;
+            font-weight: bold;
+            border-left-color: #302b63;
+        }
+        .sidebar .menu-divider {
+            height: 1px;
+            background: #eee;
+            margin: 10px 20px;
+        }
+
+        /* ========== 主内容区 ========== */
+        .content {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+        }
+        .panel {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .panel.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ========== 通用卡片样式 ========== */
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #1a1a2e;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        /* ========== 搜索栏 ========== */
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .search-bar input, .search-bar select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .search-bar input:focus, .search-bar select:focus {
+            border-color: #302b63;
+        }
+        .search-bar input { flex: 1; min-width: 200px; }
+
+        /* ========== 通用按钮 ========== */
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+        .btn-primary { background: #302b63; color: #fff; }
+        .btn-primary:hover { background: #24205a; }
+        .btn-success { background: #27ae60; color: #fff; }
+        .btn-success:hover { background: #219a52; }
+        .btn-warning { background: #f39c12; color: #fff; }
+        .btn-warning:hover { background: #e67e22; }
+        .btn-danger { background: #e74c3c; color: #fff; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-info { background: #3498db; color: #fff; }
+        .btn-secondary { background: #95a5a6; color: #fff; }
+
+        /* ========== 表格 ========== */
+        .table-wrapper { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        table th {
+            background: #f8f9fa;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 2px solid #e0e0e0;
+            white-space: nowrap;
+        }
+        table td {
+            padding: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        table tbody tr:hover { background: #fafbff; }
+
+        /* ========== 商品网格（普通用户浏览用） ========== */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 16px;
+        }
+        .product-card {
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            transition: all 0.3s;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+            border-color: #302b63;
+        }
+        .product-card .card-img {
+            width: 100%;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            color: rgba(255,255,255,0.9);
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        /* 分类背景色 */
+        .card-img.cat-电子产品 { background: linear-gradient(135deg, #2c3e50, #3498db); }
+        .card-img.cat-食品饮料 { background: linear-gradient(135deg, #e74c3c, #f39c12); }
+        .card-img.cat-服装鞋帽 { background: linear-gradient(135deg, #8e44ad, #e91e63); }
+        .card-img.cat-家居用品 { background: linear-gradient(135deg, #16a085, #2ecc71); }
+        .card-img.cat-图书音像 { background: linear-gradient(135deg, #d35400, #e67e22); }
+        .card-img.cat-default   { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+        /* 图片模式 */
+        .card-img.has-image { background: #f8f8f8; padding: 8px; }
+        .card-img.has-image img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 6px;
+            transition: transform 0.3s;
+        }
+        .product-card:hover .card-img.has-image img { transform: scale(1.05); }
+        .product-card .card-body {
+            padding: 15px;
+        }
+        .product-card .card-body h3 {
+            font-size: 15px;
+            margin-bottom: 8px;
+            color: #1a1a2e;
+        }
+        .product-card .card-body .price {
+            font-size: 20px;
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .product-card .card-body .meta {
+            font-size: 12px;
+            color: #999;
+            margin-top: 6px;
+        }
+        .product-card .card-footer {
+            padding: 10px 15px;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .product-card .card-footer .stock {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* ========== 统计卡片 ========== */
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            text-align: center;
+        }
+        .stat-card .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #302b63;
+        }
+        .stat-card .stat-label {
+            font-size: 13px;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* ========== 状态标签 ========== */
+        .status-badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .status-pending   { background: #fff3cd; color: #856404; }
+        .status-paid      { background: #cce5ff; color: #004085; }
+        .status-shipped   { background: #d4edda; color: #155724; }
+        .status-completed { background: #d1ecf1; color: #0c5460; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+        .status-on_sale   { background: #d4edda; color: #155724; }
+        .status-off_sale  { background: #f8d7da; color: #721c24; }
+
+        /* ========== 模态框 ========== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: #fff;
+            border-radius: 16px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: fadeInUp 0.3s ease;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal h3 { margin-bottom: 20px; color: #1a1a2e; }
+        .modal .form-group {
+            margin-bottom: 15px;
+        }
+        .modal .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+        }
+        .modal .form-group input,
+        .modal .form-group select,
+        .modal .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+        }
+        .modal .form-group input:focus,
+        .modal .form-group select:focus,
+        .modal .form-group textarea:focus {
+            border-color: #302b63;
+        }
+        .modal .btn-row {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        /* ========== Toast消息提示 ========== */
+        .toast {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            z-index: 300;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-success { background: #27ae60; }
+        .toast-error   { background: #e74c3c; }
+        .toast-info    { background: #3498db; }
+
+        /* ========== 响应式 ========== */
+        @media (max-width: 768px) {
+            .sidebar { width: 60px; }
+            .sidebar .menu-item { padding: 14px 10px; justify-content: center; }
+            .sidebar .menu-item span:last-child { display: none; }
+            .content { padding: 15px; }
+            .product-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========== 顶部导航栏 ========== -->
+<nav class="navbar">
+    <div class="brand">🛒 商品管理系统</div>
+    <div class="user-info">
+        <span id="displayName">--</span>
+        <span class="role-badge" id="roleBadge">--</span>
+        <button class="btn-logout" onclick="logout()">退出登录</button>
+    </div>
+</nav>
+
+<!-- ========== 主体布局 ========== -->
+<div class="main-layout">
+    <!-- 左侧菜单栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="menu-item active" data-panel="shopPanel">
+            <span>🏪</span><span>商品浏览</span>
+        </div>
+        <div class="menu-item" data-panel="orderPanel">
+            <span>📋</span><span>我的订单</span>
+        </div>
+        <div class="menu-divider" id="adminDivider" style="display:none;"></div>
+        <div class="menu-item admin-only" data-panel="adminPanel" style="display:none;">
+            <span>⚙️</span><span>管理后台</span>
+        </div>
+        <div class="menu-item admin-only" data-panel="statsPanel" style="display:none;">
+            <span>📊</span><span>数据统计</span>
+        </div>
+    </aside>
+
+    <!-- 右侧内容区 -->
+    <main class="content">
+
+        <!-- ===== 面板1：商品浏览 ===== -->
+        <div class="panel active" id="shopPanel">
+            <div class="search-bar">
+                <input type="text" id="searchKeyword" placeholder="搜索商品名称或描述..." onkeyup="if(event.key==='Enter')searchProducts()">
+                <select id="categoryFilter" onchange="filterByCategory()">
+                    <option value="">全部分类</option>
+                </select>
+                <button class="btn btn-primary" onclick="searchProducts()">🔍 搜索</button>
+                <button class="btn btn-secondary" onclick="loadOnSaleProducts()">🔄 刷新</button>
+            </div>
+            <div class="product-grid" id="productGrid">
+                <div style="grid-column:1/-1;text-align:center;padding:40px;color:#999;">加载中...</div>
+            </div>
+        </div>
+
+        <!-- ===== 面板2：我的订单 ===== -->
+        <div class="panel" id="orderPanel">
+            <div class="card">
+                <div class="card-title">📋 我的订单</div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>订单ID</th><th>商品名称</th><th>数量</th>
+                                <th>总价</th><th>状态</th><th>下单时间</th><th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="myOrderTbody">
+                            <tr><td colspan="7" style="text-align:center;padding:30px;color:#999;">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 面板3：管理后台（管理员专用） ===== -->
+        <div class="panel" id="adminPanel">
+            <!-- 管理标签 -->
+            <div class="search-bar">
+                <button class="btn btn-primary" onclick="switchAdminTab('products')">📦 商品管理</button>
+                <button class="btn btn-info" onclick="switchAdminTab('categories')">📁 分类管理</button>
+                <button class="btn btn-warning" onclick="switchAdminTab('orders')">📋 订单管理</button>
+            </div>
+
+            <!-- 商品管理子面板 -->
+            <div class="card admin-sub" id="adminProducts">
+                <div class="card-title">
+                    📦 商品管理
+                    <button class="btn btn-success btn-sm" style="float:right;" onclick="showProductModal()">+ 新增商品</button>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>名称</th><th>分类</th><th>价格</th>
+                                <th>库存</th><th>状态</th><th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminProductTbody">
+                            <tr><td colspan="7" style="text-align:center;padding:30px;color:#999;">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 分类管理子面板 -->
+            <div class="card admin-sub" id="adminCategories" style="display:none;">
+                <div class="card-title">
+                    📁 分类管理
+                    <button class="btn btn-success btn-sm" style="float:right;" onclick="showCategoryModal()">+ 新增分类</button>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>名称</th><th>描述</th><th>创建时间</th><th>操作</th></tr>
+                        </thead>
+                        <tbody id="adminCategoryTbody">
+                            <tr><td colspan="5" style="text-align:center;padding:30px;color:#999;">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 订单管理子面板 -->
+            <div class="card admin-sub" id="adminOrders" style="display:none;">
+                <div class="card-title">📋 全部订单</div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>订单ID</th><th>用户</th><th>商品</th><th>数量</th>
+                                <th>总价</th><th>状态</th><th>时间</th><th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminOrderTbody">
+                            <tr><td colspan="8" style="text-align:center;padding:30px;color:#999;">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 面板4：数据统计（管理员专用） ===== -->
+        <div class="panel" id="statsPanel">
+            <div class="stat-cards" id="statCards">
+                <div class="stat-card"><div class="stat-value">--</div><div class="stat-label">商品总数</div></div>
+                <div class="stat-card"><div class="stat-value">--</div><div class="stat-label">在售商品</div></div>
+                <div class="stat-card"><div class="stat-value">--</div><div class="stat-label">订单总数</div></div>
+                <div class="stat-card"><div class="stat-value">--</div><div class="stat-label">已支付订单</div></div>
+                <div class="stat-card"><div class="stat-value">--</div><div class="stat-label">销售总额（元）</div></div>
+                <div class="stat-card"><div class="stat-value">--</div><div class="stat-label">活跃用户数</div></div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- ========== 商品编辑模态框 ========== -->
+<div class="modal-overlay" id="productModal">
+    <div class="modal">
+        <h3 id="productModalTitle">新增商品</h3>
+        <input type="hidden" id="editProductId">
+        <div class="form-group"><label>商品名称 *</label><input type="text" id="editProductName" placeholder="请输入商品名称"></div>
+        <div class="form-group"><label>商品描述</label><textarea id="editProductDesc" rows="3" placeholder="请输入商品描述"></textarea></div>
+        <div class="form-group"><label>单价（元） *</label><input type="number" id="editProductPrice" step="0.01" placeholder="0.00"></div>
+        <div class="form-group"><label>库存数量 *</label><input type="number" id="editProductStock" placeholder="0"></div>
+        <div class="form-group"><label>所属分类</label><select id="editProductCategory"></select></div>
+        <div class="form-group">
+            <label>商品图片</label>
+            <input type="text" id="editProductImageUrl" placeholder="请输入图片URL（支持网络链接或本地路径）">
+            <small style="color:#888;font-size:12px;">支持：http://... 网络图片 或 images/xxx.png 本地图片</small>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="closeModal('productModal')">取消</button>
+            <button class="btn btn-primary" onclick="saveProduct()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 分类编辑模态框 ========== -->
+<div class="modal-overlay" id="categoryModal">
+    <div class="modal">
+        <h3 id="categoryModalTitle">新增分类</h3>
+        <input type="hidden" id="editCategoryId">
+        <div class="form-group"><label>分类名称 *</label><input type="text" id="editCategoryName" placeholder="请输入分类名称"></div>
+        <div class="form-group"><label>分类描述</label><textarea id="editCategoryDesc" rows="3" placeholder="请输入分类描述"></textarea></div>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="closeModal('categoryModal')">取消</button>
+            <button class="btn btn-primary" onclick="saveCategory()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 下单模态框 ========== -->
+<div class="modal-overlay" id="orderModal">
+    <div class="modal">
+        <h3>确认下单</h3>
+        <input type="hidden" id="orderProductId">
+        <p style="margin-bottom:15px;">商品：<strong id="orderProductName">--</strong></p>
+        <p style="margin-bottom:15px;">单价：<strong id="orderProductPrice">--</strong> 元</p>
+        <div class="form-group">
+            <label>购买数量</label>
+            <input type="number" id="orderQuantity" value="1" min="1" onchange="calcOrderTotal()">
+        </div>
+        <p style="margin-bottom:15px;">总价：<strong style="color:#e74c3c;font-size:18px;" id="orderTotal">--</strong> 元</p>
+        <p style="margin-bottom:15px;color:#888;">库存：<span id="orderStock">--</span></p>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="closeModal('orderModal')">取消</button>
+            <button class="btn btn-primary" onclick="submitOrder()">确认下单</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =====================================================
+    // 全局变量
+    // =====================================================
+    var currentUser = null;    // 当前登录用户信息
+    var isAdmin = false;       // 是否为管理员
+    var allCategories = [];    // 分类列表缓存
+    var orderProduct = null;   // 当前正在下单的商品
+
+    // =====================================================
+    // 页面初始化
+    // =====================================================
+    (function() {
+        // 从sessionStorage恢复用户状态
+        var savedUser = sessionStorage.getItem('currentUser');
+        if (!savedUser) {
+            // 未登录则跳转到登录页
+            window.location.href = 'login.html';
+            return;
+        }
+        currentUser = JSON.parse(savedUser);
+        isAdmin = currentUser.role === 'admin';
+
+        // 更新顶部显示
+        document.getElementById('displayName').textContent =
+            (currentUser.realName || currentUser.username) + ' (' + currentUser.username + ')';
+        var badge = document.getElementById('roleBadge');
+        badge.textContent = isAdmin ? '管理员' : '普通用户';
+        badge.className = 'role-badge ' + (isAdmin ? 'admin' : 'user');
+
+        // 管理员显示专属菜单
+        if (isAdmin) {
+            document.getElementById('adminDivider').style.display = 'block';
+            document.querySelectorAll('.admin-only').forEach(function(el) {
+                el.style.display = 'flex';
+            });
+        }
+
+        // 初始化：加载分类和商品
+        loadCategories();
+        loadOnSaleProducts();
+    })();
+
+    // =====================================================
+    // 左侧菜单切换
+    // =====================================================
+    document.getElementById('sidebar').addEventListener('click', function(e) {
+        var menuItem = e.target.closest('.menu-item');
+        if (!menuItem) return;
+
+        // 更新菜单active状态
+        document.querySelectorAll('.sidebar .menu-item').forEach(function(m) {
+            m.classList.remove('active');
+        });
+        menuItem.classList.add('active');
+
+        // 切换面板
+        var panelId = menuItem.getAttribute('data-panel');
+        document.querySelectorAll('.content .panel').forEach(function(p) {
+            p.classList.remove('active');
+        });
+        var targetPanel = document.getElementById(panelId);
+        if (targetPanel) targetPanel.classList.add('active');
+
+        // 根据面板加载对应数据
+        if (panelId === 'shopPanel') loadOnSaleProducts();
+        if (panelId === 'orderPanel') loadMyOrders();
+        if (panelId === 'adminPanel') { loadAdminProducts(); loadAdminOrders(); }
+        if (panelId === 'statsPanel') loadStatistics();
+    });
+
+    // =====================================================
+    // Toast消息提示
+    // =====================================================
+    function showToast(message, type) {
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + (type || 'info');
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(function() {
+            toast.remove();
+        }, 3000);
+    }
+
+    // =====================================================
+    // API通用请求方法
+    // =====================================================
+    function apiGet(url) {
+        return fetch(url).then(function(r) { return r.json(); });
+    }
+    function apiPostForm(url, params) {
+        var fd = new URLSearchParams();
+        for (var k in params) { fd.append(k, params[k]); }
+        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fd })
+            .then(function(r) { return r.json(); });
+    }
+    function apiPutForm(url, params) {
+        var fd = new URLSearchParams();
+        for (var k in params) { fd.append(k, params[k]); }
+        return fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fd })
+            .then(function(r) { return r.json(); });
+    }
+    function apiPostJson(url, data) {
+        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+            .then(function(r) { return r.json(); });
+    }
+    function apiPutJson(url, data) {
+        return fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+            .then(function(r) { return r.json(); });
+    }
+    function apiDelete(url) {
+        return fetch(url, { method: 'DELETE' }).then(function(r) { return r.json(); });
+    }
+
+    // =====================================================
+    // 加载分类列表（全局缓存）
+    // =====================================================
+    function loadCategories() {
+        apiGet('api/categories/list').then(function(data) {
+            allCategories = data || [];
+            // 更新筛选下拉框
+            var filter = document.getElementById('categoryFilter');
+            filter.innerHTML = '<option value="">全部分类</option>';
+            allCategories.forEach(function(c) {
+                filter.innerHTML += '<option value="' + c.id + '">' + c.name + '</option>';
+            });
+            // 更新模态框中的分类下拉框
+            var editSel = document.getElementById('editProductCategory');
+            if (editSel) {
+                editSel.innerHTML = '<option value="">请选择分类</option>';
+                allCategories.forEach(function(c) {
+                    editSel.innerHTML += '<option value="' + c.id + '">' + c.name + '</option>';
+                });
+            }
+        });
+    }
+
+    // =====================================================
+    // 面板1：商品浏览
+    // =====================================================
+    function loadOnSaleProducts() {
+        apiGet('api/products/list').then(function(products) {
+            renderProductGrid(products);
+        });
+    }
+    function searchProducts() {
+        var keyword = document.getElementById('searchKeyword').value.trim();
+        if (!keyword) { loadOnSaleProducts(); return; }
+        apiGet('api/products/search?keyword=' + encodeURIComponent(keyword)).then(function(products) {
+            renderProductGrid(products);
+        });
+    }
+    function filterByCategory() {
+        var cid = document.getElementById('categoryFilter').value;
+        if (!cid) { loadOnSaleProducts(); return; }
+        apiGet('api/products/byCategory?categoryId=' + cid).then(function(products) {
+            renderProductGrid(products);
+        });
+    }
+    /**
+     * 渲染商品网格卡片
+     * 支持在线URL图片和本地图片，无图片时根据分类显示对应图标和渐变背景
+     */
+    function renderProductGrid(products) {
+        var grid = document.getElementById('productGrid');
+        if (!products || products.length === 0) {
+            grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:#999;">暂无商品</div>';
+            return;
+        }
+        var html = '';
+        products.forEach(function(p) {
+            var catName = (p.categoryName || '').trim();
+            var catIcon = getCategoryIcon(catName);
+            var catClass = getCategoryClass(catName);
+            var hasImage = p.imageUrl && p.imageUrl.trim() !== '';
+
+            // 构建商品图片区域
+            var imgHtml;
+            if (hasImage) {
+                var imgSrc = p.imageUrl.trim();
+                var finalSrc;
+                // 判断是在线URL还是本地路径
+                if (/^https?:\/\//i.test(imgSrc)) {
+                    // 在线URL：直接使用
+                    finalSrc = imgSrc;
+                } else {
+                    // 本地路径：去掉前导/，encodeURI处理中文文件名
+                    finalSrc = encodeURI(imgSrc.replace(/^\//, ''));
+                }
+                imgHtml = '<div class="card-img has-image ' + catClass + '">' +
+                    '<img src="' + finalSrc + '" alt="' + escapeHtml(p.name) + '" ' +
+                    'width="240" height="164" loading="lazy" ' +
+                    'onerror="this.style.display=\'none\';this.parentElement.classList.remove(\'has-image\');' +
+                    'this.parentElement.innerHTML=\'<span style=font-size:50px>' + catIcon + '</span>\'">' +
+                    '</div>';
+            } else {
+                // 无图片：显示分类图标 + 对应分类渐变背景
+                imgHtml = '<div class="card-img ' + catClass + '">' +
+                    '<span style="font-size:50px">' + catIcon + '</span>' +
+                    '</div>';
+            }
+
+            html += '<div class="product-card" onclick="showOrderModal(' + p.id + ')">' +
+                imgHtml +
+                '<div class="card-body">' +
+                '<h3>' + escapeHtml(p.name) + '</h3>' +
+                '<div class="price">¥' + (p.price || 0) + '</div>' +
+                '<div class="meta">' + escapeHtml(p.description || '暂无描述').substring(0, 50) + '</div>' +
+                '</div>' +
+                '<div class="card-footer">' +
+                '<span class="stock">库存：' + p.stock + '</span>' +
+                '<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();showOrderModal(' + p.id + ')">立即下单</button>' +
+                '</div>' +
+                '</div>';
+        });
+        grid.innerHTML = html;
+    }
+
+    /**
+     * 根据分类名称返回emoji图标
+     */
+    function getCategoryIcon(catName) {
+        var iconMap = {
+            '电子产品': '📱', '食品饮料': '🍔', '服装鞋帽': '👗',
+            '家居用品': '🏠', '图书音像': '📚'
+        };
+        return iconMap[catName] || '📦';
+    }
+
+    /**
+     * 根据分类名称返回CSS渐变类名
+     */
+    function getCategoryClass(catName) {
+        var classMap = {
+            '电子产品': 'cat-电子产品', '食品饮料': 'cat-食品饮料',
+            '服装鞋帽': 'cat-服装鞋帽', '家居用品': 'cat-家居用品',
+            '图书音像': 'cat-图书音像'
+        };
+        return classMap[catName] || 'cat-default';
+    }
+
+    // =====================================================
+    // 面板2：我的订单
+    // =====================================================
+    function loadMyOrders() {
+        apiGet('api/orders/my').then(function(data) {
+            var tbody = document.getElementById('myOrderTbody');
+            if (!Array.isArray(data)) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;">请先登录</td></tr>';
+                return;
+            }
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#999;">暂无订单</td></tr>';
+                return;
+            }
+            var html = '';
+            data.forEach(function(o) {
+                html += '<tr>' +
+                    '<td>#' + o.id + '</td>' +
+                    '<td>' + escapeHtml(o.productName || '--') + '</td>' +
+                    '<td>' + o.quantity + '</td>' +
+                    '<td>¥' + (o.totalPrice || 0) + '</td>' +
+                    '<td><span class="status-badge status-' + o.status + '">' + statusText(o.status) + '</span></td>' +
+                    '<td>' + formatTime(o.createTime) + '</td>' +
+                    '<td>' + (o.status === 'pending' ? '<button class="btn btn-danger btn-sm" onclick="cancelOrder(' + o.id + ')">取消</button>' : '--') + '</td>' +
+                    '</tr>';
+            });
+            tbody.innerHTML = html;
+        });
+    }
+    function cancelOrder(orderId) {
+        if (!confirm('确定要取消该订单吗？')) return;
+        apiPostForm('api/orders/cancel', { orderId: orderId }).then(function(r) {
+            showToast(r.message, r.success ? 'success' : 'error');
+            if (r.success) loadMyOrders();
+        });
+    }
+
+    // =====================================================
+    // 面板3：管理后台
+    // =====================================================
+    function switchAdminTab(tab) {
+        document.getElementById('adminProducts').style.display = tab === 'products' ? 'block' : 'none';
+        document.getElementById('adminCategories').style.display = tab === 'categories' ? 'block' : 'none';
+        document.getElementById('adminOrders').style.display = tab === 'orders' ? 'block' : 'none';
+        if (tab === 'products') loadAdminProducts();
+        if (tab === 'categories') loadAdminCategories();
+        if (tab === 'orders') loadAdminOrders();
+    }
+    function loadAdminProducts() {
+        apiGet('api/products/all').then(function(products) {
+            var tbody = document.getElementById('adminProductTbody');
+            if (!Array.isArray(products) || products.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#999;">暂无商品</td></tr>';
+                return;
+            }
+            var html = '';
+            products.forEach(function(p) {
+                html += '<tr>' +
+                    '<td>' + p.id + '</td>' +
+                    '<td>' + escapeHtml(p.name) + '</td>' +
+                    '<td>' + escapeHtml(p.categoryName || '--') + '</td>' +
+                    '<td>¥' + (p.price || 0) + '</td>' +
+                    '<td>' + p.stock + '</td>' +
+                    '<td><span class="status-badge status-' + p.status + '">' + (p.status === 'on_sale' ? '在售' : '下架') + '</span></td>' +
+                    '<td>' +
+                    '<button class="btn btn-info btn-sm" onclick="editProduct(' + p.id + ')">编辑</button> ' +
+                    '<button class="btn btn-warning btn-sm" onclick="toggleProductStatus(' + p.id + ',\'' + p.status + '\')">' + (p.status === 'on_sale' ? '下架' : '上架') + '</button>' +
+                    '</td>' +
+                    '</tr>';
+            });
+            tbody.innerHTML = html;
+        });
+    }
+    function loadAdminCategories() {
+        apiGet('api/categories/list').then(function(cats) {
+            var tbody = document.getElementById('adminCategoryTbody');
+            if (!cats || cats.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:#999;">暂无分类</td></tr>';
+                return;
+            }
+            var html = '';
+            cats.forEach(function(c) {
+                html += '<tr>' +
+                    '<td>' + c.id + '</td>' +
+                    '<td>' + escapeHtml(c.name) + '</td>' +
+                    '<td>' + escapeHtml(c.description || '--') + '</td>' +
+                    '<td>' + formatTime(c.createTime) + '</td>' +
+                    '<td>' +
+                    '<button class="btn btn-info btn-sm" onclick="editCategory(' + c.id + ')">编辑</button> ' +
+                    '<button class="btn btn-danger btn-sm" onclick="deleteCategory(' + c.id + ')">删除</button>' +
+                    '</td>' +
+                    '</tr>';
+            });
+            tbody.innerHTML = html;
+        });
+    }
+    function loadAdminOrders() {
+        apiGet('api/orders/all').then(function(orders) {
+            var tbody = document.getElementById('adminOrderTbody');
+            if (!Array.isArray(orders) || orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:#999;">暂无订单</td></tr>';
+                return;
+            }
+            var html = '';
+            orders.forEach(function(o) {
+                var actions = '';
+                if (o.status === 'pending') actions += '<button class="btn btn-info btn-sm" onclick="updateOrderStatus(' + o.id + ',\'paid\')">确认支付</button> ';
+                if (o.status === 'paid') actions += '<button class="btn btn-success btn-sm" onclick="updateOrderStatus(' + o.id + ',\'shipped\')">发货</button> ';
+                if (o.status === 'shipped') actions += '<button class="btn btn-primary btn-sm" onclick="updateOrderStatus(' + o.id + ',\'completed\')">完成</button> ';
+                html += '<tr>' +
+                    '<td>#' + o.id + '</td>' +
+                    '<td>' + escapeHtml(o.username || '--') + '</td>' +
+                    '<td>' + escapeHtml(o.productName || '--') + '</td>' +
+                    '<td>' + o.quantity + '</td>' +
+                    '<td>¥' + (o.totalPrice || 0) + '</td>' +
+                    '<td><span class="status-badge status-' + o.status + '">' + statusText(o.status) + '</span></td>' +
+                    '<td>' + formatTime(o.createTime) + '</td>' +
+                    '<td>' + (actions || '--') + '</td>' +
+                    '</tr>';
+            });
+            tbody.innerHTML = html;
+        });
+    }
+    function updateOrderStatus(orderId, status) {
+        apiPutForm('api/orders/status', { orderId: orderId, status: status }).then(function(r) {
+            showToast(r.message, r.success ? 'success' : 'error');
+            if (r.success) loadAdminOrders();
+        });
+    }
+    function toggleProductStatus(id, currentStatus) {
+        var newStatus = currentStatus === 'on_sale' ? 'off_sale' : 'on_sale';
+        apiPutForm('api/products/status', { id: id, status: newStatus }).then(function(r) {
+            showToast(r.message, r.success ? 'success' : 'error');
+            if (r.success) loadAdminProducts();
+        });
+    }
+
+    // =====================================================
+    // 商品编辑模态框
+    // =====================================================
+    function showProductModal() {
+        document.getElementById('productModalTitle').textContent = '新增商品';
+        document.getElementById('editProductId').value = '';
+        document.getElementById('editProductName').value = '';
+        document.getElementById('editProductDesc').value = '';
+        document.getElementById('editProductPrice').value = '';
+        document.getElementById('editProductStock').value = '';
+        document.getElementById('editProductCategory').value = '';
+        document.getElementById('editProductImageUrl').value = '';
+        document.getElementById('productModal').classList.add('show');
+    }
+    function editProduct(id) {
+        apiGet('api/products/detail?id=' + id).then(function(p) {
+            if (!p) { showToast('商品不存在', 'error'); return; }
+            document.getElementById('productModalTitle').textContent = '编辑商品';
+            document.getElementById('editProductId').value = p.id;
+            document.getElementById('editProductName').value = p.name || '';
+            document.getElementById('editProductDesc').value = p.description || '';
+            document.getElementById('editProductPrice').value = p.price || '';
+            document.getElementById('editProductStock').value = p.stock || '';
+            document.getElementById('editProductCategory').value = p.categoryId || '';
+            document.getElementById('editProductImageUrl').value = p.imageUrl || '';
+            document.getElementById('productModal').classList.add('show');
+        });
+    }
+    function saveProduct() {
+        var id = document.getElementById('editProductId').value;
+        var imageUrl = document.getElementById('editProductImageUrl').value.trim();
+        var data = {
+            name: document.getElementById('editProductName').value.trim(),
+            description: document.getElementById('editProductDesc').value.trim(),
+            price: parseFloat(document.getElementById('editProductPrice').value) || 0,
+            stock: parseInt(document.getElementById('editProductStock').value) || 0,
+            categoryId: document.getElementById('editProductCategory').value || null,
+            imageUrl: imageUrl || null
+        };
+        if (!data.name) { showToast('请输入商品名称', 'error'); return; }
+        if (data.price <= 0) { showToast('价格必须大于0', 'error'); return; }
+
+        if (id) {
+            data.id = parseInt(id);
+            apiPutJson('api/products/update', data).then(function(r) {
+                showToast(r.message, r.success ? 'success' : 'error');
+                if (r.success) { closeModal('productModal'); loadAdminProducts(); loadOnSaleProducts(); }
+            });
+        } else {
+            apiPostJson('api/products/add', data).then(function(r) {
+                showToast(r.message, r.success ? 'success' : 'error');
+                if (r.success) { closeModal('productModal'); loadAdminProducts(); loadOnSaleProducts(); }
+            });
+        }
+    }
+
+    // =====================================================
+    // 分类编辑模态框
+    // =====================================================
+    function showCategoryModal() {
+        document.getElementById('categoryModalTitle').textContent = '新增分类';
+        document.getElementById('editCategoryId').value = '';
+        document.getElementById('editCategoryName').value = '';
+        document.getElementById('editCategoryDesc').value = '';
+        document.getElementById('categoryModal').classList.add('show');
+    }
+    function editCategory(id) {
+        var cat = null;
+        for (var i = 0; i < allCategories.length; i++) {
+            if (allCategories[i].id === id) { cat = allCategories[i]; break; }
+        }
+        if (!cat) { showToast('分类不存在', 'error'); return; }
+        document.getElementById('categoryModalTitle').textContent = '编辑分类';
+        document.getElementById('editCategoryId').value = cat.id;
+        document.getElementById('editCategoryName').value = cat.name || '';
+        document.getElementById('editCategoryDesc').value = cat.description || '';
+        document.getElementById('categoryModal').classList.add('show');
+    }
+    function saveCategory() {
+        var id = document.getElementById('editCategoryId').value;
+        var data = {
+            name: document.getElementById('editCategoryName').value.trim(),
+            description: document.getElementById('editCategoryDesc').value.trim()
+        };
+        if (!data.name) { showToast('请输入分类名称', 'error'); return; }
+
+        if (id) {
+            data.id = parseInt(id);
+            apiPutJson('api/categories/update', data).then(function(r) {
+                showToast(r.message, r.success ? 'success' : 'error');
+                if (r.success) { closeModal('categoryModal'); loadAdminCategories(); loadCategories(); }
+            });
+        } else {
+            apiPostJson('api/categories/add', data).then(function(r) {
+                showToast(r.message, r.success ? 'success' : 'error');
+                if (r.success) { closeModal('categoryModal'); loadAdminCategories(); loadCategories(); }
+            });
+        }
+    }
+    function deleteCategory(id) {
+        if (!confirm('确定要删除该分类吗？')) return;
+        apiDelete('api/categories/delete?id=' + id).then(function(r) {
+            showToast(r.message, r.success ? 'success' : 'error');
+            if (r.success) { loadAdminCategories(); loadCategories(); }
+        });
+    }
+
+    // =====================================================
+    // 下单模态框
+    // =====================================================
+    function showOrderModal(productId) {
+        apiGet('api/products/detail?id=' + productId).then(function(p) {
+            if (!p) { showToast('商品不存在', 'error'); return; }
+            orderProduct = p;
+            document.getElementById('orderProductId').value = p.id;
+            document.getElementById('orderProductName').textContent = p.name;
+            document.getElementById('orderProductPrice').textContent = p.price;
+            document.getElementById('orderStock').textContent = p.stock;
+            document.getElementById('orderQuantity').value = 1;
+            document.getElementById('orderQuantity').max = p.stock;
+            calcOrderTotal();
+            document.getElementById('orderModal').classList.add('show');
+        });
+    }
+    function calcOrderTotal() {
+        var qty = parseInt(document.getElementById('orderQuantity').value) || 1;
+        var price = parseFloat(document.getElementById('orderProductPrice').textContent) || 0;
+        document.getElementById('orderTotal').textContent = '¥' + (price * qty).toFixed(2);
+    }
+    function submitOrder() {
+        var productId = document.getElementById('orderProductId').value;
+        var quantity = parseInt(document.getElementById('orderQuantity').value) || 1;
+        if (quantity > orderProduct.stock) { showToast('库存不足', 'error'); return; }
+        apiPostForm('api/orders/create', { productId: productId, quantity: quantity }).then(function(r) {
+            showToast(r.message, r.success ? 'success' : 'error');
+            if (r.success) { closeModal('orderModal'); loadOnSaleProducts(); }
+        });
+    }
+
+    // =====================================================
+    // 面板4：数据统计
+    // =====================================================
+    function loadStatistics() {
+        // 加载商品统计
+        apiGet('api/products/statistics').then(function(d) {
+            if (d && typeof d === 'object' && !d.message) {
+                var cards = document.querySelectorAll('#statsPanel .stat-card');
+                if (cards[0]) cards[0].querySelector('.stat-value').textContent = d.totalProducts || 0;
+                if (cards[1]) cards[1].querySelector('.stat-value').textContent = d.onSaleProducts || 0;
+            }
+        });
+        // 加载订单统计
+        apiGet('api/orders/statistics').then(function(d) {
+            if (d && typeof d === 'object' && !d.message) {
+                var cards = document.querySelectorAll('#statsPanel .stat-card');
+                if (cards[2]) cards[2].querySelector('.stat-value').textContent = d.totalOrders || 0;
+                if (cards[3]) cards[3].querySelector('.stat-value').textContent = d.paidOrders || 0;
+                if (cards[4]) cards[4].querySelector('.stat-value').textContent = '¥' + (d.totalSales || 0);
+                if (cards[5]) cards[5].querySelector('.stat-value').textContent = d.activeUsers || 0;
+            }
+        });
+    }
+
+    // =====================================================
+    // 模态框关闭
+    // =====================================================
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('show');
+    }
+    // 点击遮罩层关闭模态框
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('modal-overlay')) {
+            e.target.classList.remove('show');
+        }
+    });
+
+    // =====================================================
+    // 退出登录
+    // =====================================================
+    function logout() {
+        fetch('api/logout', { method: 'POST' }).then(function() {
+            sessionStorage.removeItem('currentUser');
+            window.location.href = 'login.html';
+        });
+    }
+
+    // =====================================================
+    // 工具函数
+    // =====================================================
+    function escapeHtml(str) {
+        if (!str) return '';
+        var div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+    function formatTime(timeStr) {
+        if (!timeStr) return '--';
+        try {
+            var d = new Date(timeStr);
+            return d.getFullYear() + '-' +
+                String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                String(d.getDate()).padStart(2, '0') + ' ' +
+                String(d.getHours()).padStart(2, '0') + ':' +
+                String(d.getMinutes()).padStart(2, '0');
+        } catch(e) {
+            return timeStr;
+        }
+    }
+    function statusText(status) {
+        var map = {
+            'pending': '待处理', 'paid': '已支付', 'shipped': '已发货',
+            'completed': '已完成', 'cancelled': '已取消',
+            'on_sale': '在售', 'off_sale': '下架'
+        };
+        return map[status] || status;
+    }
+</script>
+
+</body>
+</html>

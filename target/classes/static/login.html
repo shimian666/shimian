@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品管理系统 - 登录</title>
+    <style>
+        /* ========== 全局样式 ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            /* 渐变背景：深蓝到紫色 */
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ========== 登录容器 ========== */
+        .login-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 420px;
+            padding: 40px;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        /* 淡入上移动画 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ========== 系统标题 ========== */
+        .login-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+        .login-header .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .login-header h1 {
+            font-size: 26px;
+            color: #1a1a2e;
+            margin-bottom: 6px;
+        }
+        .login-header p {
+            font-size: 13px;
+            color: #888;
+        }
+
+        /* ========== 标签切换（登录/注册） ========== */
+        .tabs {
+            display: flex;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #eee;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px 0;
+            cursor: pointer;
+            font-size: 15px;
+            color: #999;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: #302b63;
+            border-bottom-color: #302b63;
+            font-weight: bold;
+        }
+        .tab:hover {
+            color: #302b63;
+        }
+
+        /* ========== 表单区域 ========== */
+        .form-panel {
+            display: none;
+        }
+        .form-panel.active {
+            display: block;
+            animation: fadeInUp 0.4s ease;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #444;
+            font-weight: 500;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            outline: none;
+            background: #fafafa;
+        }
+        .form-group input:focus {
+            border-color: #302b63;
+            box-shadow: 0 0 0 3px rgba(48, 43, 99, 0.1);
+            background: #fff;
+        }
+
+        /* ========== 按钮 ========== */
+        .btn {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #fff;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #302b63, #0f0c29);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(48, 43, 99, 0.4);
+        }
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* ========== 提示信息 ========== */
+        .message {
+            text-align: center;
+            padding: 10px;
+            margin-top: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+        }
+        .message.show {
+            display: block;
+            animation: fadeInUp 0.3s ease;
+        }
+        .message.error {
+            background: #fee;
+            color: #c33;
+            border: 1px solid #fcc;
+        }
+        .message.success {
+            background: #efe;
+            color: #3a3;
+            border: 1px solid #cfc;
+        }
+
+        /* ========== 页脚 ========== */
+        .footer-text {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        /* ========== 响应式 ========== */
+        @media (max-width: 480px) {
+            .login-container {
+                width: 90%;
+                padding: 25px;
+                margin: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <!-- 头部标题 -->
+    <div class="login-header">
+        <div class="icon">🛒</div>
+        <h1>商品管理系统</h1>
+        <p>Shop Management System</p>
+    </div>
+
+    <!-- 登录/注册标签切换 -->
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('login')">登 录</div>
+        <div class="tab" onclick="switchTab('register')">注 册</div>
+    </div>
+
+    <!-- ===== 登录表单面板 ===== -->
+    <div class="form-panel active" id="loginPanel">
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="loginUsername">用户名</label>
+                <input type="text" id="loginUsername" placeholder="请输入用户名" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">密码</label>
+                <input type="password" id="loginPassword" placeholder="请输入密码" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary">登 录</button>
+        </form>
+        <div class="message" id="loginMsg"></div>
+    </div>
+
+    <!-- ===== 注册表单面板 ===== -->
+    <div class="form-panel" id="registerPanel">
+        <form id="registerForm" onsubmit="handleRegister(event)">
+            <div class="form-group">
+                <label for="regUsername">用户名 <span style="color:#999;font-weight:normal;">（登录用）</span></label>
+                <input type="text" id="regUsername" placeholder="请设置用户名" required>
+            </div>
+            <div class="form-group">
+                <label for="regPassword">密码 <span style="color:#999;font-weight:normal;">（至少6位）</span></label>
+                <input type="password" id="regPassword" placeholder="请设置密码（至少6位）" required minlength="6">
+            </div>
+            <div class="form-group">
+                <label for="regRealName">真实姓名 <span style="color:#999;font-weight:normal;">（选填）</span></label>
+                <input type="text" id="regRealName" placeholder="请输入您的姓名">
+            </div>
+            <div class="form-group">
+                <label for="regPhone">联系电话 <span style="color:#999;font-weight:normal;">（选填）</span></label>
+                <input type="text" id="regPhone" placeholder="请输入联系电话">
+            </div>
+            <button type="submit" class="btn btn-primary">注 册</button>
+        </form>
+        <div class="message" id="registerMsg"></div>
+    </div>
+
+
+</div>
+
+<script>
+    // =====================================================
+    // 标签切换功能
+    // =====================================================
+    function switchTab(tab) {
+        // 切换标签的active样式
+        document.querySelectorAll('.tab').forEach(function(t) {
+            t.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        // 切换表单面板的显示
+        document.getElementById('loginPanel').classList.toggle('active', tab === 'login');
+        document.getElementById('registerPanel').classList.toggle('active', tab === 'register');
+
+        // 清除所有提示消息
+        hideAllMessages();
+    }
+
+    // =====================================================
+    // 处理登录
+    // =====================================================
+    function handleLogin(event) {
+        event.preventDefault();  // 阻止表单默认提交行为
+
+        var username = document.getElementById('loginUsername').value.trim();
+        var password = document.getElementById('loginPassword').value.trim();
+        var msgDiv = document.getElementById('loginMsg');
+
+        // 前端参数校验
+        if (!username || !password) {
+            showMessage(msgDiv, '请输入用户名和密码！', 'error');
+            return false;
+        }
+
+        // 构建表单数据（使用URLSearchParams格式，与后端@RequestParam匹配）
+        var formData = new URLSearchParams();
+        formData.append('username', username);
+        formData.append('password', password);
+
+        // 发送异步登录请求
+        fetch('api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.success) {
+                // 登录成功：保存用户信息到sessionStorage
+                sessionStorage.setItem('currentUser', JSON.stringify(data.data));
+                showMessage(msgDiv, '登录成功！正在跳转...', 'success');
+                // 延迟跳转到主页
+                setTimeout(function() {
+                    window.location.href = 'index.html';
+                }, 800);
+            } else {
+                showMessage(msgDiv, data.message || '登录失败！', 'error');
+            }
+        })
+        .catch(function(error) {
+            showMessage(msgDiv, '网络错误，请检查服务器连接！', 'error');
+            console.error('登录请求失败：', error);
+        });
+    }
+
+    // =====================================================
+    // 处理注册
+    // =====================================================
+    function handleRegister(event) {
+        event.preventDefault();
+
+        var username = document.getElementById('regUsername').value.trim();
+        var password = document.getElementById('regPassword').value.trim();
+        var realName = document.getElementById('regRealName').value.trim();
+        var phone = document.getElementById('regPhone').value.trim();
+        var msgDiv = document.getElementById('registerMsg');
+
+        // 前端校验
+        if (!username) {
+            showMessage(msgDiv, '请输入用户名！', 'error');
+            return false;
+        }
+        if (!password || password.length < 6) {
+            showMessage(msgDiv, '密码至少需要6位！', 'error');
+            return false;
+        }
+
+        // 构建JSON请求体（与后端@RequestBody匹配）
+        var userData = {
+            username: username,
+            password: password,
+            realName: realName || null,
+            phone: phone || null
+        };
+
+        fetch('api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(userData)
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.success) {
+                showMessage(msgDiv, '注册成功！请切换到登录标签登录。', 'success');
+                // 清空注册表单
+                document.getElementById('registerForm').reset();
+                // 自动切换到登录标签
+                setTimeout(function() {
+                    document.querySelectorAll('.tab')[0].click();
+                }, 1500);
+            } else {
+                showMessage(msgDiv, data.message || '注册失败！', 'error');
+            }
+        })
+        .catch(function(error) {
+            showMessage(msgDiv, '网络错误，请检查服务器连接！', 'error');
+            console.error('注册请求失败：', error);
+        });
+    }
+
+    // =====================================================
+    // 显示提示消息
+    // =====================================================
+    function showMessage(element, text, type) {
+        element.textContent = text;
+        element.className = 'message show ' + type;
+        // 5秒后自动隐藏
+        setTimeout(function() {
+            element.classList.remove('show');
+        }, 5000);
+    }
+
+    // =====================================================
+    // 隐藏所有提示消息
+    // =====================================================
+    function hideAllMessages() {
+        document.querySelectorAll('.message').forEach(function(m) {
+            m.classList.remove('show');
+        });
+    }
+
+    // =====================================================
+    // 页面加载时检查是否已登录
+    // =====================================================
+    (function() {
+        var savedUser = sessionStorage.getItem('currentUser');
+        if (savedUser) {
+            // 如果sessionStorage中有用户信息，直接跳转到主页
+            window.location.href = 'index.html';
+        }
+    })();
+
+    // 支持回车键提交表单
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            var activePanel = document.querySelector('.form-panel.active');
+            if (activePanel) {
+                var form = activePanel.querySelector('form');
+                if (form) {
+                    form.dispatchEvent(new Event('submit'));
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
